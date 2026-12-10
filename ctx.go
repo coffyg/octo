@@ -713,24 +713,12 @@ func (ctx *Ctx[V]) Send404() {
     if ctx.done {
         return
     }
-    // Create a custom error with full URL in message
+    // The reply names the path only: behind a reverse proxy that rewrites Host, the host is the
+    // upstream's own address, which a client should not see. The host and the full URL still go
+    // to the log (LogErrorWithRequest, in SendError).
     var err error
     if ctx.Request != nil {
-        // Build full URL
-        scheme := "http"
-        if ctx.Request.TLS != nil {
-            scheme = "https"
-        }
-        // Check X-Forwarded-Proto header for proxy scenarios
-        if proto := ctx.Request.Header.Get("X-Forwarded-Proto"); proto != "" {
-            scheme = proto
-        }
-        host := ctx.Request.Host
-        if host == "" {
-            host = ctx.Request.URL.Host
-        }
-        fullURL := fmt.Sprintf("%s://%s%s", scheme, host, ctx.Request.URL.RequestURI())
-        err = Newf(ErrNotFound, "Route not found: %s", fullURL)
+        err = Newf(ErrNotFound, "Route not found: %s", ctx.Request.URL.Path)
     }
     ctx.SendError(string(ErrNotFound), err)
 }
