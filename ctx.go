@@ -661,15 +661,15 @@ func (ctx *Ctx[V]) buildErrorMessage(baseMessage string, err error) string {
         LogError(logger, octoErr)
     }
     
-    // Return the formatted message
+    // Return the formatted message (it goes to the client: no IP address in it)
     if octoErr.Message != "" {
         if octoErr.Original != nil {
-            return octoErr.Message + ": " + octoErr.Original.Error()
+            return RedactIPs(octoErr.Message + ": " + octoErr.Original.Error())
         }
-        return octoErr.Message
+        return RedactIPs(octoErr.Message)
     }
     
-    return baseMessage + ": " + err.Error()
+    return RedactIPs(baseMessage + ": " + err.Error())
 }
 
 // DEPRECATED: Maintained for backward compatibility. Use LogErrorWithRequest instead.
@@ -695,7 +695,7 @@ func (ctx *Ctx[V]) logError(err error, file string, line int, funcName string) {
 func (ctx *Ctx[V]) createErrorResult(code string, message string) BaseResult {
     return BaseResult{
         Result:  "error",
-        Message: message,
+        Message: RedactIPs(message), // the reply never names an IP address (the log has the whole message)
         Token:   code,
         Time:    float64(time.Now().UnixNano()-ctx.StartTime) / 1e9,
     }
